@@ -1,43 +1,115 @@
-# FoodBridge
+<div align="center">
 
-A full-stack surplus food redistribution platform connecting **food donors** (restaurants, caterers, hotels, households) with **verified receivers** (NGOs, shelters, food banks) in real time. Built with **React + TypeScript + Vite** on the frontend and **Python Flask + SQLAlchemy + Flask-SocketIO** on the backend.
+# 🍲 FoodBridge
 
----
+**Real-Time Surplus Food Redistribution Platform**
 
-## Key Features
+Connecting **food donors** (restaurants, caterers, hotels, households) with **verified receivers** (NGOs, shelters, food banks) using live geolocation, rule-based freshness scoring, and tamper-proof QR handoffs.
 
-- **Authentication & Role-Based Access Control (RBAC)**
-  - JWT authentication (`Flask-JWT-Extended`) with salted `bcrypt` password hashing.
-  - Dedicated workflows and protected routes for **Donor**, **Receiver**, and **Admin** roles.
-  - Email verification and password reset flows via `Flask-Mail`.
-- **Trust, Verification & Security**
-  - FSSAI & government registration ID verification (`backend/routes/fssai_routes.py`, `backend/routes/verification.py`) with an Admin manual review portal.
-  - Single-use UUID QR code pickup tokens (`qr_token` + `qr_used` flag) to prevent replay attacks during food handoffs.
-- **Smart Matching, Freshness & Geospatial Routing**
-  - Rule-based food freshness scoring (`backend/services/freshness.py`) and donor–receiver matching/allocation (`backend/services/matching_engine.py`, `backend/services/allocation.py`).
-  - Interactive **OpenStreetMap + Leaflet** maps for pickup pin selection, live operations, and available food/needs discovery.
-  - Geocoding via **Nominatim** and route calculation via **OSRM** (`backend/services/map_service.py`).
-- **Real-Time Communication**
-  - Live donation alerts, pickup status updates, and donor–receiver chat powered by **Flask-SocketIO** (`backend/socket_events.py`, `src/lib/socket.ts`).
-  - WebRTC audio call support (`src/services/webrtcService.ts`, `src/components/call/AudioCallModal.tsx`).
-- **Certificates, Analytics & Exports**
-  - Automated QR-verified **PDF completion certificates** generated with `ReportLab` (`backend/services/certificate_service.py`).
-  - Role-specific analytics dashboards (`Recharts`) and daily/weekly/monthly report exports in **PDF, CSV, and Excel** (`openpyxl`).
+[![React](https://img.shields.io/badge/React-18-61DAFB?style=for-the-badge&logo=react&logoColor=black)](https://react.dev/)
+[![TypeScript](https://img.shields.io/badge/TypeScript-5.7-3178C6?style=for-the-badge&logo=typescript&logoColor=white)](https://www.typescriptlang.org/)
+[![Vite](https://img.shields.io/badge/Vite-6-646CFF?style=for-the-badge&logo=vite&logoColor=white)](https://vitejs.dev/)
+[![TailwindCSS](https://img.shields.io/badge/TailwindCSS-3.4-06B6D4?style=for-the-badge&logo=tailwindcss&logoColor=white)](https://tailwindcss.com/)
+[![Flask](https://img.shields.io/badge/Flask-3.1-000000?style=for-the-badge&logo=flask&logoColor=white)](https://flask.palletsprojects.com/)
+[![Socket.IO](https://img.shields.io/badge/Socket.IO-Realtime-010101?style=for-the-badge&logo=socketdotio&logoColor=white)](https://socket.io/)
+[![SQLAlchemy](https://img.shields.io/badge/SQLAlchemy-2.0-D71F00?style=for-the-badge&logo=sqlalchemy&logoColor=white)](https://www.sqlalchemy.org/)
+
+[Features](#-key-features) • [Architecture](#-architecture) • [Tech Stack](#-tech-stack) • [Quick Start](#-local-development-setup) • [Demo Accounts](#-default-seeded-accounts) • [API](#-api-overview) • [Deployment](#-deployment)
+
+</div>
 
 ---
 
-## Tech Stack
+## ✨ Key Features
 
-| Layer | Technologies |
-|---|---|
-| **Frontend** | React 18, TypeScript, Vite 6, TailwindCSS 3, React Router v7, Axios, Socket.IO Client v4, Leaflet / React-Leaflet, Recharts, Framer Motion, `html5-qrcode` |
-| **Backend** | Python 3, Flask 3.1, Flask-SQLAlchemy (SQLAlchemy 2.0), Flask-Migrate, Flask-JWT-Extended, Flask-SocketIO, Eventlet, Flask-Mail, Flask-CORS, `bcrypt`, `qrcode`, `ReportLab`, `openpyxl`, `geopy`, `thefuzz` |
-| **Database** | MySQL (`PyMySQL`), PostgreSQL (`psycopg2-binary`), or SQLite (local development) |
-| **Deployment** | Vercel (Frontend via `vercel.json`), Render (Backend & DB via `render.yaml`) |
+| Category | Capabilities |
+| :--- | :--- |
+| 🔐 **Auth & RBAC** | `Flask-JWT-Extended` access/refresh tokens, `bcrypt` salted password hashing, email verification & password reset (`Flask-Mail`), and strict role guards (`donor`, `receiver`, `admin`). |
+| 🛡️ **Verification & Trust** | FSSAI & government ID verification workflows (`backend/routes/fssai_routes.py`, `backend/routes/verification.py`) with an Admin manual review portal. |
+| 📱 **Replay-Proof QR Handoffs** | Single-use UUID `qr_token` generation & verification (`qr_used` flag) to guarantee authentic pickups and prevent replay attacks. |
+| 🧠 **Freshness & Matching** | Rule-based food freshness scoring (`freshness.py`) and automated donor–receiver matching & allocation (`matching_engine.py`, `allocation.py`). |
+| 🗺️ **Maps & Routing** | Interactive **OpenStreetMap + Leaflet** maps, **Nominatim** geocoding, and **OSRM** pickup routing (`map_service.py`). |
+| ⚡ **Real-Time Comms** | Instant donation alerts, live dashboard updates, donor–receiver chat via **Flask-SocketIO**, and WebRTC audio calls. |
+| 📄 **Certificates & Reports** | Automated QR-verified **PDF completion certificates** (`ReportLab`) plus daily/weekly/monthly exports in **PDF, CSV, and Excel** (`openpyxl`). |
 
 ---
 
-## Project Structure
+## 🏗 Architecture
+
+```mermaid
+flowchart LR
+    subgraph Client ["🌐 Frontend (React 18 + Vite + TypeScript)"]
+        UI["Donor / Receiver / Admin Portals"]
+        Map["Leaflet + OpenStreetMap"]
+        SIO_C["Socket.IO Client + WebRTC"]
+    end
+
+    subgraph API ["⚙️ Backend (Flask 3.1 + Eventlet)"]
+        Auth["JWT + bcrypt + RBAC"]
+        Routes["REST Blueprints (/api/*)"]
+        SIO_S["Flask-SocketIO Events"]
+        Services["Freshness • Matching • QR • PDF Certs"]
+    end
+
+    subgraph Data ["🗄️ Storage & External APIs"]
+        DB[("MySQL / PostgreSQL / SQLite")]
+        Uploads["Local Uploads (Profiles, Donations, PDFs)"]
+        Ext["Nominatim • OSRM • Flask-Mail • FSSAI"]
+    end
+
+    UI <-->|"HTTPS / REST"| Auth --> Routes
+    SIO_C <-->|"WebSocket"| SIO_S
+    Routes --> Services
+    Services --> DB
+    Services --> Uploads
+    Services --> Ext
+```
+
+---
+
+## 🛠 Tech Stack
+
+<table>
+  <tr>
+    <th>Frontend</th>
+    <th>Backend</th>
+    <th>Database & Hosting</th>
+  </tr>
+  <tr>
+    <td>
+      • React 18 & TypeScript<br/>
+      • Vite 6 & TailwindCSS 3<br/>
+      • React Router v7 & Axios<br/>
+      • Socket.IO Client v4<br/>
+      • Leaflet & React-Leaflet<br/>
+      • Recharts & Framer Motion<br/>
+      • <code>html5-qrcode</code>
+    </td>
+    <td>
+      • Python 3 & Flask 3.1<br/>
+      • SQLAlchemy 2.0 & Flask-Migrate<br/>
+      • Flask-JWT-Extended & <code>bcrypt</code><br/>
+      • Flask-SocketIO & Eventlet<br/>
+      • Flask-Mail & Flask-CORS<br/>
+      • <code>qrcode</code> & ReportLab<br/>
+      • <code>openpyxl</code>, <code>geopy</code>, <code>thefuzz</code>
+    </td>
+    <td>
+      • MySQL (<code>PyMySQL</code>)<br/>
+      • PostgreSQL (<code>psycopg2-binary</code>)<br/>
+      • SQLite (Local Dev)<br/>
+      • Vercel (Frontend)<br/>
+      • Render (Backend & DB)
+    </td>
+  </tr>
+</table>
+
+---
+
+## 📂 Project Structure
+
+<details>
+<summary><strong>Click to expand repository layout</strong></summary>
 
 ```text
 FoodBridge/
@@ -73,16 +145,18 @@ FoodBridge/
 └── package.json                # Frontend dependencies & scripts
 ```
 
+</details>
+
 ---
 
-## Local Development Setup
+## 🚀 Local Development Setup
 
 ### Prerequisites
-- **Node.js** (v18+ recommended) and **npm**
+- **Node.js** (v18+) & **npm**
 - **Python** (3.11+ recommended; see `.python-version`)
-- **MySQL** or **PostgreSQL** (optional — **SQLite** works out of the box for local development)
+- **MySQL** or **PostgreSQL** *(optional — **SQLite** works out of the box for local development)*
 
-### 1. Backend Setup
+### 1️⃣ Backend Setup
 
 ```bash
 cd backend
@@ -94,30 +168,23 @@ Activate the virtual environment:
 - **Windows (CMD):** `venv\Scripts\activate.bat`
 - **macOS / Linux:** `source venv/bin/activate`
 
-Install dependencies and configure environment:
+Install dependencies, configure `.env`, initialize the database, and start the server:
 
 ```bash
 pip install -r requirements.txt
 cp .env.example .env
 ```
 
-Edit `backend/.env` as needed. For local development without MySQL, you can use SQLite:
-
-```env
-DATABASE_URL=sqlite:///foodbridge.db
-FRONTEND_URL=http://localhost:5190
-```
-
-Initialize the database and start the backend server:
+> **Tip for quick local setup:** Set `DATABASE_URL=sqlite:///foodbridge.db` and `FRONTEND_URL=http://localhost:5190` in `backend/.env` to run without a local MySQL/PostgreSQL server.
 
 ```bash
 python init_db.py
 python run.py
 ```
 
-The backend runs at `http://127.0.0.1:5000` (health check: `GET /api/health`).
+✅ Backend runs at **`http://127.0.0.1:5000`** (`GET /api/health`).
 
-### 2. Frontend Setup
+### 2️⃣ Frontend Setup
 
 From the repository root:
 
@@ -127,9 +194,9 @@ cp .env.example .env
 npm run dev
 ```
 
-The frontend runs at `http://localhost:5190` (configured in `vite.config.ts`, which proxies `/api` and `/socket.io` to `http://127.0.0.1:5000`).
+✅ Frontend runs at **`http://localhost:5190`** (configured in `vite.config.ts` with proxies for `/api` and `/socket.io`).
 
-To build for production:
+To create a production build:
 
 ```bash
 npm run build
@@ -137,31 +204,34 @@ npm run build
 
 ---
 
-## Default Seeded Accounts
+## 👤 Default Seeded Accounts
 
-On startup, `backend/app.py` seeds default accounts for testing:
+`backend/app.py` automatically seeds demo accounts on startup for local testing:
 
 | Role | Email | Password |
-|---|---|---|
-| **Admin** | `admin@foodbridge.org` (or `admin@foodbridge.com`) | `Admin@123` |
+| :--- | :--- | :--- |
+| **Admin** | `admin@foodbridge.org` *(or `admin@foodbridge.com`)* | `Admin@123` |
 | **Donor** | `donor@foodbridge.org` | `Donor@123` |
 | **Receiver** | `receiver@foodbridge.org` | `Receiver@123` |
 
-> **Note:** Change default passwords and secrets (`SECRET_KEY`, `JWT_SECRET_KEY`, `ADMIN_PASSWORD`) before deploying to production.
+> ⚠️ **Security Note:** Update `SECRET_KEY`, `JWT_SECRET_KEY`, and `ADMIN_PASSWORD` in production.
 
 ---
 
-## Environment Variables
+## ⚙️ Environment Variables
 
-### Frontend (`.env` at repository root)
+<details>
+<summary><strong>Frontend (<code>.env</code>) & Backend (<code>backend/.env</code>) configuration</strong></summary>
+
+### Frontend (`.env` at root)
 | Variable | Description | Default / Example |
-|---|---|---|
+| :--- | :--- | :--- |
 | `VITE_API_URL` | Backend REST API base URL | `http://localhost:5000` |
 | `VITE_SOCKET_URL` | Backend Socket.IO server URL | `http://localhost:5000` |
 
 ### Backend (`backend/.env`)
 | Variable | Description | Example |
-|---|---|---|
+| :--- | :--- | :--- |
 | `SECRET_KEY` | Flask session/signing secret | `change-me` |
 | `JWT_SECRET_KEY` | JWT signing key | `change-me` |
 | `DATABASE_URL` | SQLAlchemy connection URI | `sqlite:///foodbridge.db` or `mysql+pymysql://root:password@127.0.0.1/foodbridge` |
@@ -174,32 +244,29 @@ On startup, `backend/app.py` seeds default accounts for testing:
 | `MAIL_DEFAULT_SENDER` | Sender address for emails | `noreply@foodbridge.com` |
 | `RESEND_API_KEY` | Optional Resend API key | — |
 
----
-
-## API Overview
-
-Core backend Blueprints registered in `backend/app.py`:
-
-- `/api/health` — Service health check
-- `/api/auth` — Registration, login, JWT profile, email verification, password reset
-- `/api/donations` — Create, list, filter, update, and delete food donations
-- `/api/pickups` — Pickup requests, approvals, QR generation, and QR verification
-- `/api/food_needs` — Receiver food need requests and donor responses
-- `/api/dashboard` — Donor and receiver statistics & analytics
-- `/api/chat` — Donor–receiver messaging
-- `/api/notifications` — User notifications
-- `/api/verification` & `/api/fssai` — Organization & FSSAI verification workflows
-- `/api/admin` — User approvals, platform metrics, and report exports
+</details>
 
 ---
 
-## Runtime Directories & Reference Docs
+## 🔌 API Overview
 
-- Uploaded profile avatars: `backend/uploads/profile/`
-- Donation photos: `backend/uploads/donations/`
-- Generated QR completion PDFs: `backend/uploads/certificates/`
-- Verification documents: `backend/uploads/verification/`
-- Application logs: `backend/logs/foodbridge.log`
-- Deployment instructions: [DEPLOY_STEPS.md](./DEPLOY_STEPS.md)
-- Detailed technical report: [PROJECT_REPORT.md](./PROJECT_REPORT.md)
-- Database schema reference: [database/schema.sql](./database/schema.sql)
+| Prefix | Purpose |
+| :--- | :--- |
+| `/api/health` | Service health check |
+| `/api/auth` | Registration, login, JWT profile, email verification, password reset |
+| `/api/donations` | Create, list, filter, update, and delete food donations |
+| `/api/pickups` | Pickup requests, approvals, QR generation, and QR verification |
+| `/api/food_needs` | Receiver food need requests and donor responses |
+| `/api/dashboard` | Donor and receiver statistics & analytics |
+| `/api/chat` | Donor–receiver real-time messaging |
+| `/api/notifications` | User notifications |
+| `/api/verification` & `/api/fssai` | Organization & FSSAI verification workflows |
+| `/api/admin` | User approvals, platform metrics, and report exports |
+
+---
+
+## ☁️ Deployment & Documentation
+
+- **Deployment Guide:** [DEPLOY_STEPS.md](./DEPLOY_STEPS.md) (Render backend + Postgres via `render.yaml`, Vercel frontend via `vercel.json`)
+- **Full Technical Report:** [PROJECT_REPORT.md](./PROJECT_REPORT.md)
+- **Database Schema Reference:** [database/schema.sql](./database/schema.sql)
