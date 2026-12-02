@@ -181,7 +181,7 @@ def ensure_phase3_schema(app: Flask) -> None:
                 'special_instructions': 'TEXT NULL',
                 'preparation_time': 'VARCHAR(50) NULL',
                 'preferred_pickup_time': 'VARCHAR(50) NULL',
-                'storage_method': 'VARCHAR(50) NULL',
+                'storage_method': 'VARCHAR2(50) NULL',
                 'current_temperature': 'FLOAT NULL',
                 'predicted_expiry': 'DATETIME NULL',
                 'freshness_score': 'INT NULL',
